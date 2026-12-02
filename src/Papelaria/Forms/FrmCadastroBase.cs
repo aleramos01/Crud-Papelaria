@@ -2,11 +2,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>
-    /// Formulário base para os CRUDs. Define o layout padrão (pesquisa, grid, campos e botões)
-    /// e o fluxo Novo / Salvar / Excluir. As telas concretas apenas sobrescrevem os métodos
-    /// de carga, preenchimento, validação e persistência (herança + polimorfismo).
-    /// </summary>
     public class FrmCadastroBase : Form
     {
         protected readonly DataGridView Grid = Tema.Grid();
@@ -30,12 +25,10 @@ namespace Papelaria.Forms
 
         protected Button BtnNovo, BtnSalvar, BtnExcluir, BtnPesquisar;
 
-        /// <summary>Id do registro em edição (0 = novo registro).</summary>
         protected int IdAtual;
 
         public FrmCadastroBase() { }
 
-        /// <summary>Monta o layout. Deve ser chamado no construtor da classe filha.</summary>
         protected void MontarLayout(string titulo, int alturaCampos = 190)
         {
             Text = titulo;
@@ -43,7 +36,6 @@ namespace Papelaria.Forms
             MinimumSize = new Size(900, 560);
             Tema.Aplicar(this);
 
-            // Barra de pesquisa
             BtnPesquisar = Tema.Botao("Pesquisar", Tema.Primaria, 100);
             PainelPesquisa.Controls.Add(Tema.Rotulo("Pesquisar:"));
             PainelPesquisa.Controls.Add(TxtPesquisa);
@@ -51,7 +43,6 @@ namespace Papelaria.Forms
             TxtPesquisa.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Carregar(); } };
             BtnPesquisar.Click += (s, e) => Carregar();
 
-            // Área inferior de edição
             var painelEdicao = new Panel { Dock = DockStyle.Bottom, Height = alturaCampos, Padding = new Padding(8, 4, 8, 8) };
             var grupo = new GroupBox { Text = "Dados do registro", Dock = DockStyle.Fill, BackColor = Tema.Painel };
             grupo.Controls.Add(PainelCampos);
@@ -75,7 +66,7 @@ namespace Papelaria.Forms
             Controls.Add(Tema.Titulo(titulo));
             Controls.Add(painelEdicao);
             Controls.Add(PainelBotoes);
-            painelGrid.BringToFront(); // o grid ocupa o espaço restante
+            painelGrid.BringToFront();
 
             Load += (s, e) =>
             {
@@ -89,7 +80,6 @@ namespace Papelaria.Forms
             };
         }
 
-        /// <summary>Adiciona um campo com rótulo ao painel de edição.</summary>
         protected T AdicionarCampo<T>(string rotulo, T controle, int largura = 220) where T : Control
         {
             PainelCampos.Controls.Add(Tema.Campo(rotulo, controle, largura));
@@ -148,14 +138,12 @@ namespace Papelaria.Forms
             catch (Exception ex) { Mensagem.Erro(ex); }
         }
 
-        /// <summary>Marca o registro como em edição (habilita Excluir).</summary>
         protected void EditarRegistro(int id)
         {
             IdAtual = id;
             BtnExcluir.Enabled = true;
         }
 
-        // --------- Pontos de extensão (sobrescritos pelas telas concretas) ---------
         protected virtual void CarregarAuxiliares() { }
         protected virtual void CarregarDados(string filtro) { }
         protected virtual void PreencherCampos(object item) { }

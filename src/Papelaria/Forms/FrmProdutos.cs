@@ -9,11 +9,9 @@ namespace Papelaria.Forms
         private readonly ProdutoDAO _dao = new();
         private readonly CategoriaDAO _categoriaDao = new();
 
-        // filtros
         private readonly ComboBox _cmbFiltroCategoria = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(6, 6, 6, 0) };
         private readonly CheckBox _chkEstoqueBaixo = new() { Text = "Somente estoque baixo", AutoSize = true, Margin = new Padding(10, 9, 0, 0) };
 
-        // campos
         private readonly TextBox _txtCodigo = new() { MaxLength = 20 };
         private readonly TextBox _txtNome = new() { MaxLength = 120 };
         private readonly TextBox _txtDescricao = new() { MaxLength = 255 };
@@ -58,7 +56,6 @@ namespace Papelaria.Forms
             Tema.DefinirColunas(Grid, "IdProduto", "CodigoBarras", "Nome", "Categoria", "PrecoCusto",
                                 "PrecoVenda", "DescontoPromocao", "PrecoFinal", "Quantidade", "EstoqueMinimo", "Unidade", "Ativo");
 
-            // destaca em vermelho os produtos com estoque baixo
             Grid.CellFormatting += (s, e) =>
             {
                 if (e.RowIndex >= 0 && Grid.Rows[e.RowIndex].DataBoundItem is Produto p && p.EstoqueBaixo)
@@ -80,7 +77,6 @@ namespace Papelaria.Forms
             _cmbFiltroCategoria.ValueMember = "IdCategoria";
         }
 
-        /// <summary>Permite abrir a tela já filtrando estoque baixo (atalho do dashboard).</summary>
         public FrmProdutos SomenteEstoqueBaixo()
         {
             _chkEstoqueBaixo.Checked = true;
@@ -107,7 +103,7 @@ namespace Papelaria.Forms
             _numMinimo.Value = p.EstoqueMinimo;
             _txtLocal.Text = p.Localizacao;
             _numInicial.Value = 0;
-            _numInicial.Enabled = false; // saldo só muda via movimentação de estoque
+            _numInicial.Enabled = false;
             _chkAtivo.Checked = p.Ativo;
             _btnFornecedores.Enabled = true;
         }

@@ -68,9 +68,6 @@ namespace Papelaria.DAO
             AuditoriaDAO.Registrar("EXCLUIR", "fornecedores", id, null);
         }
 
-        // ---------- Relacionamento N:N  Produto <-> Fornecedor ----------
-
-        /// <summary>Lista os fornecedores que fornecem um produto.</summary>
         public List<ProdutoFornecedor> ListarPorProduto(int idProduto)
         {
             const string sql = @"SELECT pf.*, COALESCE(f.nome_fantasia, f.razao_social) AS fornecedor
@@ -95,7 +92,6 @@ namespace Papelaria.DAO
             return lista;
         }
 
-        /// <summary>Cria ou atualiza o vínculo produto-fornecedor (UPSERT).</summary>
         public void Vincular(ProdutoFornecedor pf)
         {
             const string sql = @"INSERT INTO produto_fornecedor (id_produto, id_fornecedor, preco_compra, prazo_entrega)

@@ -4,7 +4,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>Histórico de vendas com filtros, itens da venda selecionada e cancelamento.</summary>
     public class FrmHistoricoVendas : Form
     {
         private readonly VendaDAO _dao = new();
@@ -35,7 +34,7 @@ namespace Papelaria.Forms
             var btnCancelar = Tema.Botao("Cancelar venda", Tema.Perigo, 150);
             var btnExcel = Tema.Botao("Exportar Excel", Tema.Sucesso, 140);
             var btnPdf = Tema.Botao("Exportar PDF", Tema.PrimariaEscura, 130);
-            btnCancelar.Visible = Sessao.EhAdmin; // somente administradores cancelam vendas
+            btnCancelar.Visible = Sessao.EhAdmin;
             botoes.Controls.AddRange(new Control[] { btnCancelar, btnExcel, btnPdf, _lblResumo });
             btnCancelar.Click += (s, e) => CancelarVenda();
             btnExcel.Click += (s, e) => Exportador.ParaExcel(_gridVendas, "historico_vendas");

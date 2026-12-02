@@ -27,7 +27,6 @@ namespace Papelaria.DAO
             return lista;
         }
 
-        /// <summary>Produtos participantes da promoção (N:N Promoção-Produto).</summary>
         public List<PromocaoProduto> ListarProdutos(int idPromocao)
         {
             const string sql = @"SELECT pp.*, p.nome AS produto, p.preco_venda
@@ -50,9 +49,6 @@ namespace Papelaria.DAO
             return lista;
         }
 
-        /// <summary>
-        /// Insere ou atualiza a promoção e substitui a lista de produtos, em uma transação.
-        /// </summary>
         public int Salvar(Promocao p)
         {
             using var conexao = Conexao.ObterConexao();

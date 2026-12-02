@@ -5,10 +5,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>
-    /// Tela principal: menu lateral (respeitando as permissões do perfil)
-    /// e dashboard com indicadores, gráfico de vendas e alertas de estoque.
-    /// </summary>
     public class FrmPrincipal : Form
     {
         private readonly DashboardDAO _dashboardDao = new();
@@ -20,7 +16,6 @@ namespace Papelaria.Forms
         private readonly DataGridView _gridBaixo = Tema.Grid();
         private readonly Label _lblRelogio = new() { AutoSize = true, ForeColor = Tema.Neutro, Dock = DockStyle.Right, Padding = new Padding(0, 14, 16, 0) };
 
-        /// <summary>Indica que o usuário pediu para sair e voltar à tela de login.</summary>
         public bool TrocarUsuario { get; private set; }
 
         public FrmPrincipal()
@@ -52,8 +47,6 @@ namespace Papelaria.Forms
 
             Load += (s, e) => AtualizarDashboard();
         }
-
-        // ------------------------------- MENU -------------------------------
 
         private Control CriarMenu()
         {
@@ -102,7 +95,6 @@ namespace Papelaria.Forms
                 Size = new Size(220, 28), Padding = new Padding(14, 10, 0, 0)
             });
 
-        /// <summary>Cria um item de menu. Itens sem permissão ficam desabilitados.</summary>
         private Button Item(Control menu, string texto, bool permitido, Func<Form> criarTela)
         {
             var b = new Button
@@ -129,8 +121,6 @@ namespace Papelaria.Forms
             menu.Controls.Add(b);
             return b;
         }
-
-        // ----------------------------- DASHBOARD -----------------------------
 
         private Control CriarCorpoDashboard()
         {

@@ -8,7 +8,6 @@ namespace Papelaria.DAO
 {
     public class PedidoCompraDAO
     {
-        /// <summary>Grava o pedido e seus itens (N:N Pedido-Produto) em uma transação.</summary>
         public int Inserir(PedidoCompra pedido)
         {
             if (pedido.Itens.Count == 0)
@@ -55,10 +54,6 @@ namespace Papelaria.DAO
             }
         }
 
-        /// <summary>
-        /// Recebe o pedido: dá entrada de todos os itens no estoque, atualiza o custo
-        /// dos produtos e marca o pedido como RECEBIDO — tudo na mesma transação.
-        /// </summary>
         public void Receber(int idPedido, int idUsuario)
         {
             using var conexao = Conexao.ObterConexao();

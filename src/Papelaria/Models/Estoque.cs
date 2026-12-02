@@ -1,6 +1,5 @@
 namespace Papelaria.Models
 {
-    /// <summary>Saldo atual de um produto (relação 1:1 com Produto).</summary>
     public class Estoque
     {
         public int IdProduto { get; set; }

@@ -2,7 +2,6 @@ using MySql.Data.MySqlClient;
 
 namespace Papelaria.Utils
 {
-    /// <summary>Padroniza mensagens e o tratamento de exceções exibido ao usuário.</summary>
     public static class Mensagem
     {
         public static void Info(string texto) =>
@@ -14,7 +13,6 @@ namespace Papelaria.Utils
         public static bool Confirmar(string texto) =>
             MessageBox.Show(texto, "Confirmação", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
 
-        /// <summary>Traduz exceções comuns do MySQL para mensagens amigáveis.</summary>
         public static void Erro(Exception ex)
         {
             string texto = ex switch
@@ -32,7 +30,6 @@ namespace Papelaria.Utils
         }
     }
 
-    /// <summary>Exceção usada para violações de regras de negócio (ex.: estoque insuficiente).</summary>
     public class RegraNegocioException : Exception
     {
         public RegraNegocioException(string mensagem) : base(mensagem) { }

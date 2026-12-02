@@ -7,7 +7,6 @@ namespace Papelaria.DAO
 {
     public class UsuarioDAO
     {
-        /// <summary>Retorna o usuário se login/senha conferirem e ele estiver ativo; caso contrário, null.</summary>
         public Usuario Autenticar(string login, string senha)
         {
             const string sql = @"SELECT * FROM usuarios
@@ -48,7 +47,6 @@ namespace Papelaria.DAO
             return u.IdUsuario;
         }
 
-        /// <summary>Atualiza o usuário. Se <paramref name="novaSenha"/> for vazia, mantém a senha atual.</summary>
         public void Atualizar(Usuario u, string novaSenha)
         {
             bool trocarSenha = !string.IsNullOrWhiteSpace(novaSenha);

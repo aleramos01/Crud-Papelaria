@@ -5,7 +5,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>Montagem de um novo pedido de compra (N:N Pedido-Produto).</summary>
     public class FrmNovoPedidoCompra : Form
     {
         private readonly FornecedorDAO _fornecedorDao = new();
@@ -56,7 +55,6 @@ namespace Papelaria.Forms
             Controls.Add(rodape);
             painelGrid.BringToFront();
 
-            // sugere o custo cadastrado no vínculo produto-fornecedor (ou o custo atual)
             _cmbProduto.SelectedIndexChanged += (s, e) => SugerirCusto();
             _cmbFornecedor.SelectedIndexChanged += (s, e) => SugerirCusto();
 

@@ -6,7 +6,6 @@ namespace Papelaria.DAO
 {
     public class ClienteDAO
     {
-        /// <summary>Pesquisa clientes por nome, CPF/CNPJ, e-mail ou cidade.</summary>
         public List<Cliente> Listar(string filtro = "", bool somenteAtivos = false)
         {
             const string sql = @"SELECT * FROM clientes

@@ -5,7 +5,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>Relatórios de vendas agrupados, com gráfico e exportação para Excel/PDF.</summary>
     public class FrmRelatorioVendas : Form
     {
         private readonly VendaDAO _dao = new();
@@ -16,7 +15,6 @@ namespace Papelaria.Forms
         private readonly ComboBox _cmbTipo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(6, 6, 6, 0) };
         private readonly Label _lblResumo = new() { AutoSize = true, Font = Tema.FonteNegrito, Margin = new Padding(16, 12, 0, 0) };
 
-        // tipo de relatório -> (consulta, coluna do rótulo no gráfico, coluna de valor)
         private readonly Dictionary<string, (Func<DateTime, DateTime, DataTable> consulta, string rotulo, string valor)> _relatorios;
 
         public FrmRelatorioVendas()

@@ -16,7 +16,6 @@ namespace Papelaria.Models
 
         public List<ItemVenda> Itens { get; set; } = new();
 
-        /// <summary>Recalcula subtotal e total a partir dos itens (cálculo automático).</summary>
         public void CalcularTotais()
         {
             Subtotal = Itens.Sum(i => i.Subtotal);

@@ -4,30 +4,23 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>
-    /// Controle de estoque: posição atual (com filtro de estoque baixo),
-    /// movimentação manual de entrada/saída e histórico de movimentações.
-    /// </summary>
     public class FrmEstoque : Form
     {
         private readonly ProdutoDAO _produtoDao = new();
         private readonly CategoriaDAO _categoriaDao = new();
         private readonly EstoqueDAO _estoqueDao = new();
 
-        // Aba posição
         private readonly DataGridView _gridPosicao = Tema.Grid();
         private readonly TextBox _txtFiltro = new() { Width = 220, Margin = new Padding(6, 6, 6, 0), PlaceholderText = "produto ou código" };
         private readonly ComboBox _cmbCategoria = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(6, 6, 6, 0) };
         private readonly CheckBox _chkBaixo = new() { Text = "Somente estoque baixo", AutoSize = true, Margin = new Padding(10, 9, 0, 0) };
 
-        // Movimentação
         private readonly ComboBox _cmbProduto = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 300, Margin = new Padding(6, 6, 6, 0) };
         private readonly RadioButton _rbEntrada = new() { Text = "Entrada", Checked = true, AutoSize = true, Margin = new Padding(10, 8, 0, 0) };
         private readonly RadioButton _rbSaida = new() { Text = "Saída", AutoSize = true, Margin = new Padding(10, 8, 0, 0) };
         private readonly NumericUpDown _numQtd = new() { Minimum = 1, Maximum = 100000, Value = 1, Width = 80, Margin = new Padding(6, 6, 6, 0) };
         private readonly TextBox _txtMotivo = new() { Width = 260, MaxLength = 150, Margin = new Padding(6, 6, 6, 0), PlaceholderText = "ex.: ajuste de inventário, avaria" };
 
-        // Aba histórico
         private readonly DataGridView _gridHistorico = Tema.Grid();
         private readonly DateTimePicker _dtInicio = new() { Format = DateTimePickerFormat.Short, Width = 110, Margin = new Padding(6, 6, 6, 0) };
         private readonly DateTimePicker _dtFim = new() { Format = DateTimePickerFormat.Short, Width = 110, Margin = new Padding(6, 6, 6, 0) };
@@ -68,7 +61,6 @@ namespace Papelaria.Forms
             };
         }
 
-        /// <summary>Abre a tela já com o filtro de estoque baixo marcado.</summary>
         public FrmEstoque SomenteEstoqueBaixo()
         {
             _chkBaixo.Checked = true;
@@ -92,7 +84,6 @@ namespace Papelaria.Forms
                 if (e.RowIndex >= 0 && _gridPosicao.Rows[e.RowIndex].DataBoundItem is Produto p && p.EstoqueBaixo)
                     e.CellStyle.ForeColor = Tema.Perigo;
             };
-            // clicar em um produto já o seleciona para movimentação
             _gridPosicao.CellClick += (s, e) =>
             {
                 if (e.RowIndex >= 0 && _gridPosicao.Rows[e.RowIndex].DataBoundItem is Produto p)

@@ -4,7 +4,6 @@ using Papelaria.Database;
 
 namespace Papelaria.DAO
 {
-    /// <summary>Indicadores exibidos na tela principal.</summary>
     public class DashboardDAO
     {
         public class Indicadores
@@ -50,7 +49,6 @@ namespace Papelaria.DAO
             };
         }
 
-        /// <summary>Total vendido em cada um dos últimos N dias (inclui dias sem venda com zero).</summary>
         public List<(DateTime dia, decimal total)> VendasUltimosDias(int dias)
         {
             var dt = DbHelper.Consultar(@"
@@ -71,7 +69,6 @@ namespace Papelaria.DAO
             return resultado;
         }
 
-        /// <summary>Top produtos mais vendidos (quantidade) nos últimos 30 dias.</summary>
         public DataTable TopProdutos(int limite = 5) =>
             DbHelper.Consultar(@"
                 SELECT p.nome AS Produto, SUM(i.quantidade) AS Qtd, SUM(i.subtotal) AS Total

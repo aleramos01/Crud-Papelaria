@@ -6,10 +6,6 @@ namespace Papelaria.DAO
 {
     public class ProdutoDAO
     {
-        /// <summary>
-        /// Subconsulta que obtém o maior desconto entre as promoções vigentes do produto.
-        /// Reutilizada na listagem e no registro de venda.
-        /// </summary>
         public const string SqlDescontoVigente = @"
             COALESCE((SELECT MAX(pp.percentual_desconto)
                       FROM promocao_produto pp
@@ -28,10 +24,6 @@ namespace Papelaria.DAO
             JOIN categorias c ON c.id_categoria = p.id_categoria
             LEFT JOIN estoque e ON e.id_produto = p.id_produto ";
 
-        /// <summary>
-        /// Pesquisa produtos por nome/código, com filtro opcional por categoria
-        /// e opção de retornar apenas produtos com estoque baixo.
-        /// </summary>
         public List<Produto> Listar(string filtro = "", int? idCategoria = null,
                                     bool somenteEstoqueBaixo = false, bool somenteAtivos = false)
         {
@@ -62,10 +54,6 @@ namespace Papelaria.DAO
             return r.Read() ? Mapear(r) : null;
         }
 
-        /// <summary>
-        /// Insere o produto e cria seu registro de estoque na mesma transação.
-        /// A quantidade inicial (se houver) gera uma movimentação de ENTRADA.
-        /// </summary>
         public int Inserir(Produto p, int quantidadeInicial, int idUsuario)
         {
             using var conexao = Conexao.ObterConexao();
@@ -106,8 +94,6 @@ namespace Papelaria.DAO
             }
         }
 
-        /// <summary>Atualiza dados do produto e parâmetros de estoque (mínimo/localização).
-        /// O saldo só é alterado via movimentação de estoque.</summary>
         public void Atualizar(Produto p)
         {
             using var conexao = Conexao.ObterConexao();

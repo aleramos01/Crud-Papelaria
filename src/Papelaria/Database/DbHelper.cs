@@ -3,11 +3,6 @@ using MySql.Data.MySqlClient;
 
 namespace Papelaria.Database
 {
-    /// <summary>
-    /// Métodos utilitários para leitura segura de valores (tratando DBNull)
-    /// e execução de consultas que retornam DataTable (relatórios).
-    /// Todas as consultas usam parâmetros (@nome) — nunca concatenação de valores.
-    /// </summary>
     public static class DbHelper
     {
         public static string Str(IDataRecord r, string col) =>
@@ -31,10 +26,8 @@ namespace Papelaria.Database
         public static DateTime? DataNull(IDataRecord r, string col) =>
             r[col] is DBNull ? null : Convert.ToDateTime(r[col]);
 
-        /// <summary>Converte null em DBNull.Value para parâmetros.</summary>
         public static object Valor(object v) => v ?? DBNull.Value;
 
-        /// <summary>Executa um SELECT parametrizado e retorna um DataTable.</summary>
         public static DataTable Consultar(string sql, params MySqlParameter[] parametros)
         {
             using var conexao = Conexao.ObterConexao();
@@ -46,7 +39,6 @@ namespace Papelaria.Database
             return dt;
         }
 
-        /// <summary>Executa um comando escalar parametrizado.</summary>
         public static object Escalar(string sql, params MySqlParameter[] parametros)
         {
             using var conexao = Conexao.ObterConexao();

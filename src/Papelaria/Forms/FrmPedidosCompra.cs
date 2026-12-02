@@ -4,7 +4,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>Pedidos de compra a fornecedores. O recebimento dá entrada automática no estoque.</summary>
     public class FrmPedidosCompra : Form
     {
         private readonly PedidoCompraDAO _dao = new();

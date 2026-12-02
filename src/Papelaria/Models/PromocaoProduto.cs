@@ -1,6 +1,5 @@
 namespace Papelaria.Models
 {
-    /// <summary>Tabela associativa N:N entre Promoção e Produto.</summary>
     public class PromocaoProduto
     {
         public int IdPromocao { get; set; }

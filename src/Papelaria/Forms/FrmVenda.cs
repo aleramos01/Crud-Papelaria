@@ -5,10 +5,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>
-    /// Registro de venda (PDV). O total é recalculado automaticamente a cada alteração
-    /// do carrinho/desconto e, ao finalizar, a venda é gravada em transação com baixa no estoque.
-    /// </summary>
     public class FrmVenda : Form
     {
         private readonly ProdutoDAO _produtoDao = new();
@@ -85,7 +81,6 @@ namespace Papelaria.Forms
                 if (e.KeyCode != Keys.Enter) return;
                 e.SuppressKeyPress = true;
                 CarregarProdutos();
-                // leitor de código de barras: se achou exatamente 1 produto, adiciona direto
                 if (_gridProdutos.Rows.Count == 1) AdicionarSelecionado();
             };
             _cmbCategoria.SelectedIndexChanged += (s, e) => CarregarProdutos();
@@ -212,7 +207,6 @@ namespace Papelaria.Forms
             _txtBusca.Focus();
         }
 
-        /// <summary>Cálculo automático do subtotal e do total da venda.</summary>
         private void AtualizarTotais()
         {
             decimal subtotal = _carrinho.Sum(i => i.Subtotal);

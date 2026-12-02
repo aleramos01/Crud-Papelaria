@@ -3,7 +3,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>Consulta da auditoria de operações (somente administradores).</summary>
     public class FrmAuditoria : Form
     {
         private readonly AuditoriaDAO _dao = new();

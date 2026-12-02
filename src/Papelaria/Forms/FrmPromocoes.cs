@@ -5,7 +5,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>Cadastro de promoções e seus produtos participantes (N:N Promoção-Produto).</summary>
     public class FrmPromocoes : FrmCadastroBase
     {
         private readonly PromocaoDAO _dao = new();
@@ -30,7 +29,6 @@ namespace Papelaria.Forms
             AdicionarCampo("Fim *", _dtFim, 120);
             AdicionarCampo(" ", _chkAtiva, 70);
 
-            // sub-área: produtos participantes
             var linhaProduto = new FlowLayoutPanel { Width = 1020, Height = 40, WrapContents = false };
             var btnAdd = Tema.Botao("Incluir produto", Tema.Primaria, 140);
             var btnRem = Tema.Botao("Remover", Tema.Perigo, 100);

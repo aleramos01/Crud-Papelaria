@@ -5,14 +5,8 @@ using Papelaria.Utils;
 
 namespace Papelaria.DAO
 {
-    /// <summary>Registra e consulta a auditoria das operações do sistema.</summary>
     public class AuditoriaDAO
     {
-        /// <summary>
-        /// Registra uma operação. Pode participar de uma transação existente
-        /// (conexao/transacao) para que o log só seja gravado se a operação for confirmada.
-        /// Falhas de auditoria fora de transação não interrompem o fluxo do usuário.
-        /// </summary>
         public static void Registrar(string acao, string tabela, int? idRegistro, string detalhes,
                                      MySqlConnection conexao = null, MySqlTransaction transacao = null)
         {
@@ -30,7 +24,6 @@ namespace Papelaria.DAO
             }
             catch
             {
-                // A auditoria é complementar: um erro nela não deve impedir a operação principal.
             }
 
             void Executar(MySqlConnection c, MySqlTransaction t)

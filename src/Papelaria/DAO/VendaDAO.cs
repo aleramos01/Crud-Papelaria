@@ -8,15 +8,6 @@ namespace Papelaria.DAO
 {
     public class VendaDAO
     {
-        /// <summary>
-        /// Registra a venda em UMA transação:
-        ///   1. confirma o preço (com promoção vigente) de cada item no banco;
-        ///   2. insere o cabeçalho da venda;
-        ///   3. insere os itens (N:N Venda-Produto);
-        ///   4. dá baixa automática no estoque (com validação de saldo);
-        ///   5. registra auditoria.
-        /// Qualquer falha desfaz tudo (rollback).
-        /// </summary>
         public int Registrar(Venda venda)
         {
             if (venda.Itens.Count == 0)
@@ -26,7 +17,6 @@ namespace Papelaria.DAO
             using var transacao = conexao.BeginTransaction();
             try
             {
-                // 1. Preço oficial vem do banco — evita valores adulterados/desatualizados na tela
                 foreach (var item in venda.Itens)
                 {
                     string sqlPreco = $@"SELECT p.preco_venda, {ProdutoDAO.SqlDescontoVigente} AS desconto
@@ -42,7 +32,6 @@ namespace Papelaria.DAO
                 venda.CalcularTotais();
                 venda.DataVenda = DateTime.Now;
 
-                // 2. Cabeçalho
                 const string sqlVenda = @"INSERT INTO vendas (id_cliente, id_usuario, data_venda, forma_pagamento, subtotal, desconto, valor_total, status)
                                           VALUES (@cli, @usu, @data, @forma, @sub, @desc, @total, 'CONCLUIDA');
                                           SELECT LAST_INSERT_ID();";
@@ -58,7 +47,6 @@ namespace Papelaria.DAO
                     venda.IdVenda = Convert.ToInt32(cmd.ExecuteScalar());
                 }
 
-                // 3 e 4. Itens + baixa no estoque
                 const string sqlItem = @"INSERT INTO itens_venda (id_venda, id_produto, quantidade, preco_unitario, desconto_item, subtotal)
                                          VALUES (@venda, @prod, @qtd, @preco, @descItem, @sub)";
                 foreach (var item in venda.Itens)
@@ -77,7 +65,6 @@ namespace Papelaria.DAO
                                           item.Quantidade, $"Venda #{venda.IdVenda}", venda.IdUsuario, idVenda: venda.IdVenda);
                 }
 
-                // 5. Auditoria
                 AuditoriaDAO.Registrar("VENDA", "vendas", venda.IdVenda,
                     $"Total {venda.ValorTotal:C2} - {venda.Itens.Count} item(ns) - {venda.FormaPagamento}", conexao, transacao);
 
@@ -91,7 +78,6 @@ namespace Papelaria.DAO
             }
         }
 
-        /// <summary>Cancela a venda e devolve os itens ao estoque (transação).</summary>
         public void Cancelar(int idVenda, int idUsuario)
         {
             using var conexao = Conexao.ObterConexao();
@@ -134,7 +120,6 @@ namespace Papelaria.DAO
             }
         }
 
-        /// <summary>Histórico de vendas com filtros de período, cliente e status.</summary>
         public List<Venda> Listar(DateTime inicio, DateTime fim, string cliente = "", string status = null)
         {
             const string sql = @"
@@ -180,8 +165,6 @@ namespace Papelaria.DAO
                 FROM itens_venda i JOIN produtos p ON p.id_produto = i.id_produto
                 WHERE i.id_venda = @id ORDER BY p.nome",
                 new MySqlParameter("@id", idVenda));
-
-        // ------------------------- RELATÓRIOS -------------------------
 
         private static MySqlParameter[] Periodo(DateTime inicio, DateTime fim) => new[]
         {

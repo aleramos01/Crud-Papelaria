@@ -1,6 +1,5 @@
 namespace Papelaria.Models
 {
-    /// <summary>Perfis de acesso usados no controle de permissões.</summary>
     public enum PerfilUsuario { ADMIN, VENDEDOR, ESTOQUISTA }
 
     public class Usuario

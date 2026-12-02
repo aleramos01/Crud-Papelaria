@@ -1,9 +1,5 @@
 namespace Papelaria.Utils
 {
-    /// <summary>
-    /// Tema visual personalizado do sistema e helpers para montar telas
-    /// de forma padronizada (cores, fontes, botões, grids e campos).
-    /// </summary>
     public static class Tema
     {
         public static readonly Color Primaria = Color.FromArgb(37, 99, 235);
@@ -22,7 +18,6 @@ namespace Papelaria.Utils
         public static readonly Font FonteTitulo = new("Segoe UI Semibold", 16f);
         public static readonly Font FonteGrande = new("Segoe UI Semibold", 20f);
 
-        /// <summary>Aplica o tema padrão a um formulário.</summary>
         public static void Aplicar(Form form)
         {
             form.BackColor = Fundo;
@@ -79,7 +74,6 @@ namespace Papelaria.Utils
             return g;
         }
 
-        // Nome de exibição para as propriedades/colunas mais comuns
         private static readonly Dictionary<string, string> Cabecalhos = new()
         {
             ["IdCliente"] = "Cód.", ["IdProduto"] = "Cód.", ["IdCategoria"] = "Cód.", ["IdFornecedor"] = "Cód.",
@@ -100,7 +94,6 @@ namespace Papelaria.Utils
             ["Acao"] = "Ação", ["Codigo"] = "Cód.", ["Ativa"] = "Ativa", ["Vigente"] = "Vigente"
         };
 
-        /// <summary>Aplica cabeçalhos amigáveis e formatos (moeda, data, percentual) conforme o tipo da coluna.</summary>
         public static void AutoFormatar(DataGridView g)
         {
             foreach (DataGridViewColumn c in g.Columns)
@@ -108,7 +101,6 @@ namespace Papelaria.Utils
                 string nome = c.DataPropertyName ?? c.Name;
                 if (Cabecalhos.TryGetValue(nome, out var titulo)) c.HeaderText = titulo;
 
-                // colunas de texto longas ganham mais espaço; códigos e flags, menos
                 if (nome is "Nome" or "Produto" or "RazaoSocial" or "Descricao" or "Motivo" or "Detalhes" or "Cliente" or "Fornecedor" or "Endereco")
                     c.FillWeight = 220;
                 else if (nome.StartsWith("Id") || nome is "Codigo" or "Uf" or "Unidade" or "Ativo" or "Ativa" or "Vigente")
@@ -118,7 +110,7 @@ namespace Papelaria.Utils
                 if (tipo == typeof(decimal) || tipo == typeof(double))
                 {
                     bool percentual = nome.Contains("Percentual") || nome == "DescontoPromocao";
-                    bool quantidade = nome.StartsWith("Qtd") || nome == "Quantidade"; // SUM() do MySQL retorna DECIMAL
+                    bool quantidade = nome.StartsWith("Qtd") || nome == "Quantidade";
                     c.DefaultCellStyle.Format = percentual ? "0.##'%'" : quantidade ? "N0" : "C2";
                     c.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
                 }
@@ -134,7 +126,6 @@ namespace Papelaria.Utils
             }
         }
 
-        /// <summary>Mostra apenas as colunas informadas, na ordem informada.</summary>
         public static void DefinirColunas(DataGridView g, params string[] colunas)
         {
             g.DataBindingComplete += (s, e) =>
@@ -170,7 +161,6 @@ namespace Papelaria.Utils
             };
         }
 
-        /// <summary>Cria um painel com rótulo acima do controle (usado nos formulários de cadastro).</summary>
         public static Panel Campo(string rotulo, Control controle, int largura)
         {
             var p = new Panel { Width = largura, Height = 54, Margin = new Padding(6, 2, 6, 2) };
@@ -181,7 +171,6 @@ namespace Papelaria.Utils
             return p;
         }
 
-        /// <summary>Formata as colunas monetárias de um grid.</summary>
         public static void FormatarMoeda(DataGridView grid, params string[] colunas)
         {
             foreach (var c in colunas)

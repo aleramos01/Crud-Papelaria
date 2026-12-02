@@ -4,15 +4,10 @@ using System.Text;
 
 namespace Papelaria.Utils
 {
-    /// <summary>
-    /// Exporta o conteúdo visível de um DataGridView para Excel (CSV) e PDF.
-    /// O PDF é gerado sem bibliotecas externas (PDF 1.4 com fonte Courier padrão).
-    /// </summary>
     public static class Exportador
     {
         private static readonly CultureInfo Br = new("pt-BR");
 
-        /// <summary>Lê as colunas visíveis e os valores já formatados do grid.</summary>
         private static (List<string> cab, List<List<string>> linhas) Extrair(DataGridView grid)
         {
             var colunas = grid.Columns.Cast<DataGridViewColumn>()
@@ -24,7 +19,6 @@ namespace Papelaria.Utils
             return (cab, linhas);
         }
 
-        /// <summary>CSV com separador ";" e BOM UTF-8 — abre corretamente no Excel em português.</summary>
         public static void ParaExcel(DataGridView grid, string titulo)
         {
             using var dlg = new SaveFileDialog
@@ -67,16 +61,14 @@ namespace Papelaria.Utils
             Mensagem.Info("PDF gerado com sucesso:\n" + dlg.FileName);
         }
 
-        /// <summary>Monta uma tabela em texto monoespaçado, ajustando a largura das colunas.</summary>
         private static List<string> MontarTabelaTexto(List<string> cab, List<List<string>> linhas)
         {
-            const int larguraMax = 132; // caracteres por linha em A4 paisagem com Courier 7.5pt
+            const int larguraMax = 132;
             int n = cab.Count;
             var larg = new int[n];
             for (int i = 0; i < n; i++)
                 larg[i] = Math.Max(cab[i].Length, linhas.Count == 0 ? 0 : linhas.Max(l => l[i].Length));
 
-            // reduz a maior coluna até caber na página
             while (larg.Sum() + (n - 1) * 2 > larguraMax && larg.Max() > 6)
                 larg[Array.IndexOf(larg, larg.Max())]--;
 
@@ -95,18 +87,16 @@ namespace Papelaria.Utils
             return resultado;
         }
 
-        /// <summary>Escreve um PDF mínimo (várias páginas, A4 paisagem).</summary>
         private static void GerarPdf(string caminho, List<string> cabecalho, List<string> corpo)
         {
             var enc = Encoding.Latin1;
-            const int linhasPorPagina = 52; // (510 - 36 de margem) / 9pt de entrelinha
+            const int linhasPorPagina = 52;
             var paginas = new List<List<string>>();
             for (int i = 0; i < corpo.Count; i += linhasPorPagina)
                 paginas.Add(corpo.Skip(i).Take(linhasPorPagina).ToList());
             if (paginas.Count == 0) paginas.Add(new List<string>());
 
             var objetos = new List<string>();
-            // 1: catálogo, 2: páginas, 3: fonte normal, 4: fonte negrito; depois pares (página, conteúdo)
             objetos.Add("<< /Type /Catalog /Pages 2 0 R >>");
             var kids = string.Join(" ", paginas.Select((_, i) => $"{5 + i * 2} 0 R"));
             objetos.Add($"<< /Type /Pages /Kids [{kids}] /Count {paginas.Count} >>");
@@ -145,7 +135,6 @@ namespace Papelaria.Utils
             foreach (var o in offsets) Escrever($"{o:D10} 00000 n \n");
             Escrever($"trailer\n<< /Size {objetos.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
 
-            // Escapa caracteres especiais do PDF e troca o que não existe em Latin-1
             static string Esc(string s) => (s ?? "")
                 .Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)")
                 .Replace("…", "...").Replace(" ", " ").Replace(" ", " ");

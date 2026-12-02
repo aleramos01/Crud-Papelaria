@@ -3,10 +3,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Controls
 {
-    /// <summary>
-    /// Controle simples de gráfico de barras desenhado com GDI+.
-    /// (.NET 8 não inclui o antigo System.Windows.Forms.DataVisualization.)
-    /// </summary>
     public class GraficoBarras : Control
     {
         private List<(string rotulo, decimal valor)> _dados = new();

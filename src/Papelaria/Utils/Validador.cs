@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace Papelaria.Utils
 {
-    /// <summary>Validações de campos obrigatórios e formatos.</summary>
     public static class Validador
     {
         private static readonly CultureInfo Br = new("pt-BR");
@@ -36,7 +35,6 @@ namespace Papelaria.Utils
                 throw new RegraNegocioException("E-mail em formato inválido.");
         }
 
-        /// <summary>Aceita CPF (11 dígitos) ou CNPJ (14 dígitos), com ou sem máscara.</summary>
         public static void CpfCnpj(string valor, bool obrigatorio = false)
         {
             if (string.IsNullOrWhiteSpace(valor))

@@ -4,7 +4,6 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
-    /// <summary>Gerencia o relacionamento N:N entre um produto e seus fornecedores.</summary>
     public class FrmProdutoFornecedores : Form
     {
         private readonly int _idProduto;
