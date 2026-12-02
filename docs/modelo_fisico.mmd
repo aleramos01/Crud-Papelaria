@@ -1,0 +1,152 @@
+erDiagram
+    categorias ||--o{ produtos : "classifica"
+    produtos ||--|| estoque : "possui saldo"
+    produtos ||--o{ produto_fornecedor : "fornecido"
+    fornecedores ||--o{ produto_fornecedor : "fornece"
+    promocoes ||--|{ promocao_produto : "inclui"
+    produtos ||--o{ promocao_produto : "participa"
+    clientes |o--o{ vendas : "realiza"
+    usuarios ||--o{ vendas : "registra"
+    vendas ||--|{ itens_venda : "contem"
+    produtos ||--o{ itens_venda : "vendido"
+    fornecedores ||--o{ pedidos_compra : "atende"
+    usuarios ||--o{ pedidos_compra : "emite"
+    pedidos_compra ||--|{ itens_pedido_compra : "contem"
+    produtos ||--o{ itens_pedido_compra : "comprado"
+    produtos ||--o{ movimentacoes_estoque : "movimenta"
+    usuarios ||--o{ movimentacoes_estoque : "executa"
+    vendas |o--o{ movimentacoes_estoque : "origina"
+    pedidos_compra |o--o{ movimentacoes_estoque : "origina"
+    usuarios |o--o{ auditoria : "gera"
+    usuarios {
+        INT id_usuario PK
+        VARCHAR nome  "(100) NOT NULL"
+        VARCHAR login UK "(50) NOT NULL"
+        CHAR senha_hash  "(64) NOT NULL"
+        ENUM perfil  "enum NOT NULL"
+        TINYINT ativo  "(1) NOT NULL"
+        DATETIME criado_em  "NOT NULL"
+    }
+    clientes {
+        INT id_cliente PK
+        VARCHAR nome  "(120) NOT NULL"
+        VARCHAR cpf_cnpj UK "(18)"
+        VARCHAR telefone  "(20)"
+        VARCHAR email  "(120)"
+        VARCHAR endereco  "(200)"
+        VARCHAR cidade  "(80)"
+        CHAR uf  "(2)"
+        TINYINT ativo  "(1) NOT NULL"
+        DATETIME criado_em  "NOT NULL"
+    }
+    categorias {
+        INT id_categoria PK
+        VARCHAR nome UK "(60) NOT NULL"
+        VARCHAR descricao  "(200)"
+    }
+    fornecedores {
+        INT id_fornecedor PK
+        VARCHAR razao_social  "(150) NOT NULL"
+        VARCHAR nome_fantasia  "(150)"
+        VARCHAR cnpj UK "(18) NOT NULL"
+        VARCHAR telefone  "(20)"
+        VARCHAR email  "(120)"
+        VARCHAR contato  "(100)"
+        TINYINT ativo  "(1) NOT NULL"
+    }
+    produtos {
+        INT id_produto PK
+        VARCHAR codigo_barras UK "(20)"
+        VARCHAR nome  "(120) NOT NULL"
+        VARCHAR descricao  "(255)"
+        INT id_categoria FK "NOT NULL"
+        DECIMAL preco_custo  "(10,2) NOT NULL"
+        DECIMAL preco_venda  "(10,2) NOT NULL"
+        VARCHAR unidade  "(5) NOT NULL"
+        TINYINT ativo  "(1) NOT NULL"
+        DATETIME criado_em  "NOT NULL"
+    }
+    estoque {
+        INT id_produto PK,FK
+        INT quantidade  "NOT NULL"
+        INT estoque_minimo  "NOT NULL"
+        VARCHAR localizacao  "(50)"
+        DATETIME atualizado_em  "NOT NULL"
+    }
+    produto_fornecedor {
+        INT id_produto PK,FK
+        INT id_fornecedor PK,FK
+        DECIMAL preco_compra  "(10,2) NOT NULL"
+        INT prazo_entrega 
+    }
+    promocoes {
+        INT id_promocao PK
+        VARCHAR nome  "(100) NOT NULL"
+        VARCHAR descricao  "(255)"
+        DATE data_inicio  "NOT NULL"
+        DATE data_fim  "NOT NULL"
+        TINYINT ativa  "(1) NOT NULL"
+    }
+    promocao_produto {
+        INT id_promocao PK,FK
+        INT id_produto PK,FK
+        DECIMAL percentual_desconto  "(5,2) NOT NULL"
+    }
+    vendas {
+        INT id_venda PK
+        INT id_cliente FK
+        INT id_usuario FK "NOT NULL"
+        DATETIME data_venda  "NOT NULL"
+        ENUM forma_pagamento  "enum NOT NULL"
+        DECIMAL subtotal  "(10,2) NOT NULL"
+        DECIMAL desconto  "(10,2) NOT NULL"
+        DECIMAL valor_total  "(10,2) NOT NULL"
+        ENUM status  "enum NOT NULL"
+    }
+    itens_venda {
+        INT id_item_venda PK
+        INT id_venda FK,UK "NOT NULL"
+        INT id_produto FK,UK "NOT NULL"
+        INT quantidade  "NOT NULL"
+        DECIMAL preco_unitario  "(10,2) NOT NULL"
+        DECIMAL desconto_item  "(10,2) NOT NULL"
+        DECIMAL subtotal  "(10,2) NOT NULL"
+    }
+    pedidos_compra {
+        INT id_pedido PK
+        INT id_fornecedor FK "NOT NULL"
+        INT id_usuario FK "NOT NULL"
+        DATETIME data_pedido  "NOT NULL"
+        DATETIME data_recebimento 
+        ENUM status  "enum NOT NULL"
+        DECIMAL valor_total  "(10,2) NOT NULL"
+        VARCHAR observacao  "(255)"
+    }
+    itens_pedido_compra {
+        INT id_item_pedido PK
+        INT id_pedido FK,UK "NOT NULL"
+        INT id_produto FK,UK "NOT NULL"
+        INT quantidade  "NOT NULL"
+        DECIMAL custo_unitario  "(10,2) NOT NULL"
+        DECIMAL subtotal  "(10,2) NOT NULL"
+    }
+    movimentacoes_estoque {
+        INT id_movimentacao PK
+        INT id_produto FK "NOT NULL"
+        INT id_usuario FK "NOT NULL"
+        ENUM tipo  "enum NOT NULL"
+        INT quantidade  "NOT NULL"
+        VARCHAR motivo  "(150) NOT NULL"
+        INT id_venda FK
+        INT id_pedido FK
+        DATETIME data_movimentacao  "NOT NULL"
+    }
+    auditoria {
+        BIGINT id_auditoria PK
+        INT id_usuario FK
+        VARCHAR acao  "(20) NOT NULL"
+        VARCHAR tabela  "(50) NOT NULL"
+        INT id_registro 
+        VARCHAR detalhes  "(500)"
+        DATETIME data_hora  "NOT NULL"
+    }

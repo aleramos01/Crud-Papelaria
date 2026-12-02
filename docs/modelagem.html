@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Papelaria - Modelagem do Banco de Dados</title>
+<style>
+  @page { size: A4 portrait; margin: 16mm 14mm; }
+  @page diagrama { size: A3 landscape; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 26pt; color: #1e40af; margin: 0 0 6px; }
+  h2 { font-size: 16pt; color: #1e40af; border-bottom: 2px solid #1e40af; padding-bottom: 4px; margin: 0 0 12px; }
+  h3 { font-size: 11.5pt; color: #1e3a8a; margin: 16px 0 6px; break-after: avoid; }
+  p, li { text-align: justify; }
+  .capa { height: 255mm; display: flex; flex-direction: column; justify-content: center; text-align: center; break-after: page; }
+  .capa .sub { font-size: 14pt; color: #475569; }
+  .capa .faixa { width: 80px; height: 6px; background: #2563eb; margin: 22px auto; border-radius: 3px; }
+  .secao { break-before: page; }
+  .diagrama { page: diagrama; break-before: page; }
+  .diagrama .mermaid { display: flex; justify-content: center; }
+  .diagrama svg { max-width: 100% !important; max-height: 255mm; height: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9pt; }
+  th { background: #1e40af; color: #fff; text-align: left; padding: 4px 6px; }
+  td { border-bottom: 1px solid #e2e8f0; padding: 3px 6px; vertical-align: top; }
+  tr { break-inside: avoid; }
+  table.dic { break-inside: auto; }
+  code { font-family: Consolas, monospace; font-size: 8.5pt; }
+  .legenda { font-size: 9pt; color: #475569; margin-top: 4px; }
+  .tag { display: inline-block; padding: 0 6px; border-radius: 4px; background: #fde68a; font-size: 8.5pt; }
+</style>
+</head>
+<body>
+
+<div class="capa">
+  <h1>Sistema de Gerenciamento de Papelaria</h1>
+  <div class="sub">Modelagem do Banco de Dados<br>MER (Modelo Conceitual) + Modelo Físico + Dicionário de Dados</div>
+  <div class="faixa"></div>
+  <div>Banco de dados: <b>MySQL 8</b> &nbsp;•&nbsp; Aplicação: <b>C# Windows Forms (.NET 8)</b></div>
+  <div style="margin-top:40px; font-size: 11pt;"><b>Integrantes:</b><br>Integrante 1 (RA)<br>Integrante 2 (RA)<br>Integrante 3 (RA)</div>
+  <div style="margin-top:30px; color:#64748b">Documento gerado em 01/12/2026</div>
+</div>
+
+<div>
+  <h2>1. Visão geral</h2>
+  <p>A papelaria comercializa materiais escolares, materiais de escritório, informática, livros, cadernos, canetas, impressoras e cartuchos.
+  O banco <b>papelaria</b> foi projetado para suportar o cadastro de clientes, produtos, categorias, fornecedores e usuários; o controle de
+  estoque com histórico de movimentações; o registro de vendas com baixa automática no estoque; os pedidos de compra a fornecedores;
+  as promoções e a auditoria das operações.</p>
+  <p>O modelo possui <b>15 tabelas</b>, <b>4 relacionamentos muitos-para-muitos (N:N)</b> e uma <b>view</b> (<code>vw_estoque_baixo</code>).</p>
+
+  <table>
+    <tr><th>Relacionamento N:N</th><th>Tabela associativa</th><th>Atributos do relacionamento</th></tr>
+    <tr><td>Venda ↔ Produto</td><td>itens_venda</td><td>quantidade, preco_unitario, desconto_item, subtotal</td></tr>
+    <tr><td>Fornecedor ↔ Produto</td><td>produto_fornecedor</td><td>preco_compra, prazo_entrega</td></tr>
+    <tr><td>Promoção ↔ Produto</td><td>promocao_produto</td><td>percentual_desconto</td></tr>
+    <tr><td>Pedido de Compra ↔ Produto</td><td>itens_pedido_compra</td><td>quantidade, custo_unitario, subtotal</td></tr>
+  </table>
+
+  <h2 style="margin-top:22px">2. Decisões de modelagem</h2>
+  <ol>
+    <li><b>Normalização até a 3ª Forma Normal.</b> Todos os atributos são atômicos (1FN); nas tabelas associativas com chave composta
+      (<code>produto_fornecedor</code>, <code>promocao_produto</code>) os atributos dependem da chave inteira (2FN); não há dependências
+      transitivas — por exemplo, o nome da categoria fica apenas em <code>categorias</code> e o produto guarda só <code>id_categoria</code> (3FN).</li>
+    <li><b>Estoque separado do produto (1:1).</b> O saldo e o estoque mínimo ficam em <code>estoque</code>, cuja PK é também FK para
+      <code>produtos</code>. Isso isola o dado que muda com mais frequência (saldo) dos dados cadastrais, reduz bloqueios de linha e permite
+      evoluir para múltiplos depósitos no futuro (bastaria acrescentar <code>id_deposito</code> à chave).</li>
+    <li><b>Histórico de estoque.</b> O saldo nunca é alterado diretamente pela interface: toda entrada/saída passa por
+      <code>movimentacoes_estoque</code>, que registra tipo, quantidade, motivo, usuário e a origem (venda ou pedido de compra).
+      Assim é possível rastrear e auditar qualquer diferença de inventário.</li>
+    <li><b>Preço histórico nos itens.</b> <code>itens_venda.preco_unitario</code> e <code>itens_pedido_compra.custo_unitario</code> guardam
+      o valor praticado no momento da operação. Essa redundância é intencional (desnormalização controlada): alterações futuras de preço
+      não modificam vendas já realizadas.</li>
+    <li><b>Totais armazenados.</b> <code>vendas.subtotal</code>, <code>desconto</code> e <code>valor_total</code> são gravados para que relatórios
+      e o dashboard sejam rápidos e reflitam exatamente o valor cobrado, mesmo que regras de promoção mudem depois.</li>
+    <li><b>Promoções por período.</b> A promoção tem vigência (<code>data_inicio</code>/<code>data_fim</code>) e flag <code>ativa</code>;
+      o percentual fica no relacionamento N:N, permitindo descontos diferentes por produto na mesma campanha. Se um produto estiver
+      em mais de uma promoção vigente, aplica-se o maior desconto.</li>
+    <li><b>Integridade referencial com regras explícitas.</b> <code>RESTRICT</code> onde a exclusão apagaria histórico (produto vendido,
+      categoria em uso, usuário que registrou vendas); <code>CASCADE</code> em tabelas dependentes (itens, vínculos N:N, estoque);
+      <code>SET NULL</code> onde o vínculo é opcional (cliente da venda, usuário da auditoria).</li>
+    <li><b>Restrições de domínio.</b> <code>ENUM</code> para perfis, status e formas de pagamento; <code>CHECK</code> para impedir preços e
+      quantidades negativas, saldo de estoque negativo, desconto acima de 90% e período de promoção inválido; <code>UNIQUE</code> para login,
+      CPF/CNPJ, CNPJ do fornecedor, código de barras e nome de categoria.</li>
+    <li><b>Exclusão lógica.</b> Clientes, produtos, fornecedores e usuários têm a coluna <code>ativo</code>, permitindo inativar registros
+      que já possuem histórico sem violar as chaves estrangeiras.</li>
+    <li><b>Transações nas operações críticas.</b> Venda, cancelamento de venda, recebimento de pedido, cadastro de produto com estoque inicial
+      e gravação de promoção são executados em transação (InnoDB). Na venda, a linha do estoque é bloqueada com
+      <code>SELECT ... FOR UPDATE</code>, o saldo é validado e, em qualquer erro, é feito <i>rollback</i> completo.</li>
+    <li><b>Segurança.</b> Senhas armazenadas como hash SHA-256 (<code>CHAR(64)</code>); toda consulta da aplicação é parametrizada.</li>
+    <li><b>Desempenho e escalabilidade.</b> Índices em colunas de pesquisa (<code>clientes.nome</code>, <code>produtos.nome</code>) e de
+      filtro por período (<code>vendas.data_venda</code>, <code>movimentacoes_estoque.data_movimentacao</code>, <code>auditoria.data_hora</code>);
+      chaves surrogate <code>INT AUTO_INCREMENT</code> (e <code>BIGINT</code> na auditoria, que cresce mais rápido); charset <code>utf8mb4</code>.</li>
+    <li><b>Auditoria.</b> A tabela <code>auditoria</code> registra usuário, ação, tabela, registro afetado e detalhes de cada operação
+      (inclusões, alterações, exclusões, vendas, logins e tentativas de login).</li>
+  </ol>
+</div>
+
+<div class="diagrama">
+  <h2>3. MER — Modelo Entidade-Relacionamento (conceitual)</h2>
+  <pre class="mermaid">flowchart LR
+    CAT[&quot;&lt;b&gt;CATEGORIA&lt;/b&gt;&lt;br/&gt;● id_categoria&lt;br/&gt;○ nome&lt;br/&gt;○ descricao&quot;]:::ent
+    PROD[&quot;&lt;b&gt;PRODUTO&lt;/b&gt;&lt;br/&gt;● id_produto&lt;br/&gt;○ codigo_barras&lt;br/&gt;○ nome&lt;br/&gt;○ descricao&lt;br/&gt;○ preco_custo&lt;br/&gt;○ preco_venda&lt;br/&gt;○ unidade&lt;br/&gt;○ ativo&quot;]:::ent
+    EST[&quot;&lt;b&gt;ESTOQUE&lt;/b&gt;&lt;br/&gt;● id_produto&lt;br/&gt;○ quantidade&lt;br/&gt;○ estoque_minimo&lt;br/&gt;○ localizacao&quot;]:::ent
+    FORN[&quot;&lt;b&gt;FORNECEDOR&lt;/b&gt;&lt;br/&gt;● id_fornecedor&lt;br/&gt;○ razao_social&lt;br/&gt;○ nome_fantasia&lt;br/&gt;○ cnpj&lt;br/&gt;○ telefone&lt;br/&gt;○ email&lt;br/&gt;○ contato&quot;]:::ent
+    PROMO[&quot;&lt;b&gt;PROMO&#199;&#195;O&lt;/b&gt;&lt;br/&gt;● id_promocao&lt;br/&gt;○ nome&lt;br/&gt;○ descricao&lt;br/&gt;○ data_inicio&lt;br/&gt;○ data_fim&lt;br/&gt;○ ativa&quot;]:::ent
+    CLI[&quot;&lt;b&gt;CLIENTE&lt;/b&gt;&lt;br/&gt;● id_cliente&lt;br/&gt;○ nome&lt;br/&gt;○ cpf_cnpj&lt;br/&gt;○ telefone&lt;br/&gt;○ email&lt;br/&gt;○ endereco&lt;br/&gt;○ cidade&lt;br/&gt;○ uf&quot;]:::ent
+    VEN[&quot;&lt;b&gt;VENDA&lt;/b&gt;&lt;br/&gt;● id_venda&lt;br/&gt;○ data_venda&lt;br/&gt;○ forma_pagamento&lt;br/&gt;○ subtotal&lt;br/&gt;○ desconto&lt;br/&gt;○ valor_total&lt;br/&gt;○ status&quot;]:::ent
+    PED[&quot;&lt;b&gt;PEDIDO DE COMPRA&lt;/b&gt;&lt;br/&gt;● id_pedido&lt;br/&gt;○ data_pedido&lt;br/&gt;○ data_recebimento&lt;br/&gt;○ status&lt;br/&gt;○ valor_total&lt;br/&gt;○ observacao&quot;]:::ent
+    USU[&quot;&lt;b&gt;USU&#193;RIO&lt;/b&gt;&lt;br/&gt;● id_usuario&lt;br/&gt;○ nome&lt;br/&gt;○ login&lt;br/&gt;○ senha_hash&lt;br/&gt;○ perfil&lt;br/&gt;○ ativo&quot;]:::ent
+    MOV[&quot;&lt;b&gt;MOVIMENTA&#199;&#195;O&lt;br/&gt;DE ESTOQUE&lt;/b&gt;&lt;br/&gt;● id_movimentacao&lt;br/&gt;○ tipo&lt;br/&gt;○ quantidade&lt;br/&gt;○ motivo&lt;br/&gt;○ data_movimentacao&quot;]:::ent
+    AUD[&quot;&lt;b&gt;AUDITORIA&lt;/b&gt;&lt;br/&gt;● id_auditoria&lt;br/&gt;○ acao&lt;br/&gt;○ tabela&lt;br/&gt;○ id_registro&lt;br/&gt;○ detalhes&lt;br/&gt;○ data_hora&quot;]:::ent
+    R1{&quot;classifica&quot;}:::rel
+    CAT ---|&quot;(1,1)&quot;| R1 ---|&quot;(0,N)&quot;| PROD
+    R2{&quot;possui&quot;}:::rel
+    PROD ---|&quot;(1,1)&quot;| R2 ---|&quot;(1,1)&quot;| EST
+    R3{&quot;fornece&lt;br/&gt;&lt;i&gt;preco_compra, prazo_entrega&lt;/i&gt;&quot;}:::nn
+    FORN ---|&quot;(0,N)&quot;| R3 ---|&quot;(0,N)&quot;| PROD
+    R4{&quot;inclui&lt;br/&gt;&lt;i&gt;percentual_desconto&lt;/i&gt;&quot;}:::nn
+    PROMO ---|&quot;(1,N)&quot;| R4 ---|&quot;(0,N)&quot;| PROD
+    R5{&quot;cont&#233;m&lt;br/&gt;&lt;i&gt;quantidade, preco_unitario,&lt;br/&gt;desconto_item, subtotal&lt;/i&gt;&quot;}:::nn
+    VEN ---|&quot;(1,N)&quot;| R5 ---|&quot;(0,N)&quot;| PROD
+    R6{&quot;comp&#245;e&lt;br/&gt;&lt;i&gt;quantidade, custo_unitario, subtotal&lt;/i&gt;&quot;}:::nn
+    PED ---|&quot;(1,N)&quot;| R6 ---|&quot;(0,N)&quot;| PROD
+    R7{&quot;realiza&quot;}:::rel
+    CLI ---|&quot;(0,1)&quot;| R7 ---|&quot;(0,N)&quot;| VEN
+    R8{&quot;registra&quot;}:::rel
+    USU ---|&quot;(1,1)&quot;| R8 ---|&quot;(0,N)&quot;| VEN
+    R9{&quot;atende&quot;}:::rel
+    FORN ---|&quot;(1,1)&quot;| R9 ---|&quot;(0,N)&quot;| PED
+    R10{&quot;emite&quot;}:::rel
+    USU ---|&quot;(1,1)&quot;| R10 ---|&quot;(0,N)&quot;| PED
+    R11{&quot;movimenta&quot;}:::rel
+    PROD ---|&quot;(1,1)&quot;| R11 ---|&quot;(0,N)&quot;| MOV
+    R12{&quot;executa&quot;}:::rel
+    USU ---|&quot;(1,1)&quot;| R12 ---|&quot;(0,N)&quot;| MOV
+    R13{&quot;origina&quot;}:::rel
+    VEN ---|&quot;(0,1)&quot;| R13 ---|&quot;(0,N)&quot;| MOV
+    R14{&quot;origina&quot;}:::rel
+    PED ---|&quot;(0,1)&quot;| R14 ---|&quot;(0,N)&quot;| MOV
+    R15{&quot;gera&quot;}:::rel
+    USU ---|&quot;(0,1)&quot;| R15 ---|&quot;(0,N)&quot;| AUD
+    classDef ent fill:#eff6ff,stroke:#1e40af,stroke-width:2px,color:#0f172a,text-align:left
+    classDef rel fill:#fef9c3,stroke:#a16207,color:#0f172a
+    classDef nn fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#0f172a
+</pre>
+  <div class="legenda">Notação: retângulos = entidades (● identificador, ○ atributo); losangos = relacionamentos
+  (<span class="tag">losango laranja</span> = relacionamento N:N com atributos próprios). Cardinalidades (mínima, máxima) indicadas em cada lado.</div>
+</div>
+
+<div class="secao">
+  <h2>4. Cardinalidades dos relacionamentos</h2>
+  <table>
+    <tr><th>Relacionamento</th><th>Entidades</th><th>Cardinalidade</th><th>Leitura</th></tr>
+    <tr><td>classifica</td><td>Categoria — Produto</td><td>1 : N</td><td>Uma categoria classifica zero ou muitos produtos; cada produto pertence a exatamente uma categoria.</td></tr>
+    <tr><td>possui</td><td>Produto — Estoque</td><td>1 : 1</td><td>Cada produto possui exatamente um registro de estoque.</td></tr>
+    <tr><td>fornece</td><td>Fornecedor — Produto</td><td><b>N : N</b></td><td>Um fornecedor fornece vários produtos e um produto pode ter vários fornecedores.</td></tr>
+    <tr><td>inclui</td><td>Promoção — Produto</td><td><b>N : N</b></td><td>Uma promoção inclui um ou mais produtos; um produto pode participar de várias promoções.</td></tr>
+    <tr><td>contém</td><td>Venda — Produto</td><td><b>N : N</b></td><td>Uma venda contém um ou mais produtos; um produto pode estar em muitas vendas.</td></tr>
+    <tr><td>compõe</td><td>Pedido de Compra — Produto</td><td><b>N : N</b></td><td>Um pedido possui um ou mais produtos; um produto pode estar em vários pedidos.</td></tr>
+    <tr><td>realiza</td><td>Cliente — Venda</td><td>1 : N (opcional)</td><td>Um cliente realiza zero ou muitas vendas; a venda pode não ter cliente (consumidor final).</td></tr>
+    <tr><td>registra</td><td>Usuário — Venda</td><td>1 : N</td><td>Cada venda é registrada por um usuário (vendedor).</td></tr>
+    <tr><td>atende</td><td>Fornecedor — Pedido de Compra</td><td>1 : N</td><td>Cada pedido é feito a um único fornecedor.</td></tr>
+    <tr><td>emite</td><td>Usuário — Pedido de Compra</td><td>1 : N</td><td>Cada pedido é emitido por um usuário.</td></tr>
+    <tr><td>movimenta</td><td>Produto — Movimentação</td><td>1 : N</td><td>Um produto possui várias movimentações de entrada/saída.</td></tr>
+    <tr><td>executa</td><td>Usuário — Movimentação</td><td>1 : N</td><td>Toda movimentação identifica o usuário responsável.</td></tr>
+    <tr><td>origina</td><td>Venda / Pedido — Movimentação</td><td>1 : N (opcional)</td><td>Movimentações geradas por venda ou recebimento de pedido apontam para a origem.</td></tr>
+    <tr><td>gera</td><td>Usuário — Auditoria</td><td>1 : N (opcional)</td><td>Cada registro de auditoria identifica o usuário (quando houver).</td></tr>
+  </table>
+</div>
+
+<div class="diagrama">
+  <h2>5. Modelo Físico (MySQL)</h2>
+  <pre class="mermaid">erDiagram
+    categorias ||--o{ produtos : &quot;classifica&quot;
+    produtos ||--|| estoque : &quot;possui saldo&quot;
+    produtos ||--o{ produto_fornecedor : &quot;fornecido&quot;
+    fornecedores ||--o{ produto_fornecedor : &quot;fornece&quot;
+    promocoes ||--|{ promocao_produto : &quot;inclui&quot;
+    produtos ||--o{ promocao_produto : &quot;participa&quot;
+    clientes |o--o{ vendas : &quot;realiza&quot;
+    usuarios ||--o{ vendas : &quot;registra&quot;
+    vendas ||--|{ itens_venda : &quot;contem&quot;
+    produtos ||--o{ itens_venda : &quot;vendido&quot;
+    fornecedores ||--o{ pedidos_compra : &quot;atende&quot;
+    usuarios ||--o{ pedidos_compra : &quot;emite&quot;
+    pedidos_compra ||--|{ itens_pedido_compra : &quot;contem&quot;
+    produtos ||--o{ itens_pedido_compra : &quot;comprado&quot;
+    produtos ||--o{ movimentacoes_estoque : &quot;movimenta&quot;
+    usuarios ||--o{ movimentacoes_estoque : &quot;executa&quot;
+    vendas |o--o{ movimentacoes_estoque : &quot;origina&quot;
+    pedidos_compra |o--o{ movimentacoes_estoque : &quot;origina&quot;
+    usuarios |o--o{ auditoria : &quot;gera&quot;
+    usuarios {
+        INT id_usuario PK
+        VARCHAR nome  &quot;(100) NOT NULL&quot;
+        VARCHAR login UK &quot;(50) NOT NULL&quot;
+        CHAR senha_hash  &quot;(64) NOT NULL&quot;
+        ENUM perfil  &quot;enum NOT NULL&quot;
+        TINYINT ativo  &quot;(1) NOT NULL&quot;
+        DATETIME criado_em  &quot;NOT NULL&quot;
+    }
+    clientes {
+        INT id_cliente PK
+        VARCHAR nome  &quot;(120) NOT NULL&quot;
+        VARCHAR cpf_cnpj UK &quot;(18)&quot;
+        VARCHAR telefone  &quot;(20)&quot;
+        VARCHAR email  &quot;(120)&quot;
+        VARCHAR endereco  &quot;(200)&quot;
+        VARCHAR cidade  &quot;(80)&quot;
+        CHAR uf  &quot;(2)&quot;
+        TINYINT ativo  &quot;(1) NOT NULL&quot;
+        DATETIME criado_em  &quot;NOT NULL&quot;
+    }
+    categorias {
+        INT id_categoria PK
+        VARCHAR nome UK &quot;(60) NOT NULL&quot;
+        VARCHAR descricao  &quot;(200)&quot;
+    }
+    fornecedores {
+        INT id_fornecedor PK
+        VARCHAR razao_social  &quot;(150) NOT NULL&quot;
+        VARCHAR nome_fantasia  &quot;(150)&quot;
+        VARCHAR cnpj UK &quot;(18) NOT NULL&quot;
+        VARCHAR telefone  &quot;(20)&quot;
+        VARCHAR email  &quot;(120)&quot;
+        VARCHAR contato  &quot;(100)&quot;
+        TINYINT ativo  &quot;(1) NOT NULL&quot;
+    }
+    produtos {
+        INT id_produto PK
+        VARCHAR codigo_barras UK &quot;(20)&quot;
+        VARCHAR nome  &quot;(120) NOT NULL&quot;
+        VARCHAR descricao  &quot;(255)&quot;
+        INT id_categoria FK &quot;NOT NULL&quot;
+        DECIMAL preco_custo  &quot;(10,2) NOT NULL&quot;
+        DECIMAL preco_venda  &quot;(10,2) NOT NULL&quot;
+        VARCHAR unidade  &quot;(5) NOT NULL&quot;
+        TINYINT ativo  &quot;(1) NOT NULL&quot;
+        DATETIME criado_em  &quot;NOT NULL&quot;
+    }
+    estoque {
+        INT id_produto PK,FK
+        INT quantidade  &quot;NOT NULL&quot;
+        INT estoque_minimo  &quot;NOT NULL&quot;
+        VARCHAR localizacao  &quot;(50)&quot;
+        DATETIME atualizado_em  &quot;NOT NULL&quot;
+    }
+    produto_fornecedor {
+        INT id_produto PK,FK
+        INT id_fornecedor PK,FK
+        DECIMAL preco_compra  &quot;(10,2) NOT NULL&quot;
+        INT prazo_entrega 
+    }
+    promocoes {
+        INT id_promocao PK
+        VARCHAR nome  &quot;(100) NOT NULL&quot;
+        VARCHAR descricao  &quot;(255)&quot;
+        DATE data_inicio  &quot;NOT NULL&quot;
+        DATE data_fim  &quot;NOT NULL&quot;
+        TINYINT ativa  &quot;(1) NOT NULL&quot;
+    }
+    promocao_produto {
+        INT id_promocao PK,FK
+        INT id_produto PK,FK
+        DECIMAL percentual_desconto  &quot;(5,2) NOT NULL&quot;
+    }
+    vendas {
+        INT id_venda PK
+        INT id_cliente FK
+        INT id_usuario FK &quot;NOT NULL&quot;
+        DATETIME data_venda  &quot;NOT NULL&quot;
+        ENUM forma_pagamento  &quot;enum NOT NULL&quot;
+        DECIMAL subtotal  &quot;(10,2) NOT NULL&quot;
+        DECIMAL desconto  &quot;(10,2) NOT NULL&quot;
+        DECIMAL valor_total  &quot;(10,2) NOT NULL&quot;
+        ENUM status  &quot;enum NOT NULL&quot;
+    }
+    itens_venda {
+        INT id_item_venda PK
+        INT id_venda FK,UK &quot;NOT NULL&quot;
+        INT id_produto FK,UK &quot;NOT NULL&quot;
+        INT quantidade  &quot;NOT NULL&quot;
+        DECIMAL preco_unitario  &quot;(10,2) NOT NULL&quot;
+        DECIMAL desconto_item  &quot;(10,2) NOT NULL&quot;
+        DECIMAL subtotal  &quot;(10,2) NOT NULL&quot;
+    }
+    pedidos_compra {
+        INT id_pedido PK
+        INT id_fornecedor FK &quot;NOT NULL&quot;
+        INT id_usuario FK &quot;NOT NULL&quot;
+        DATETIME data_pedido  &quot;NOT NULL&quot;
+        DATETIME data_recebimento 
+        ENUM status  &quot;enum NOT NULL&quot;
+        DECIMAL valor_total  &quot;(10,2) NOT NULL&quot;
+        VARCHAR observacao  &quot;(255)&quot;
+    }
+    itens_pedido_compra {
+        INT id_item_pedido PK
+        INT id_pedido FK,UK &quot;NOT NULL&quot;
+        INT id_produto FK,UK &quot;NOT NULL&quot;
+        INT quantidade  &quot;NOT NULL&quot;
+        DECIMAL custo_unitario  &quot;(10,2) NOT NULL&quot;
+        DECIMAL subtotal  &quot;(10,2) NOT NULL&quot;
+    }
+    movimentacoes_estoque {
+        INT id_movimentacao PK
+        INT id_produto FK &quot;NOT NULL&quot;
+        INT id_usuario FK &quot;NOT NULL&quot;
+        ENUM tipo  &quot;enum NOT NULL&quot;
+        INT quantidade  &quot;NOT NULL&quot;
+        VARCHAR motivo  &quot;(150) NOT NULL&quot;
+        INT id_venda FK
+        INT id_pedido FK
+        DATETIME data_movimentacao  &quot;NOT NULL&quot;
+    }
+    auditoria {
+        BIGINT id_auditoria PK
+        INT id_usuario FK
+        VARCHAR acao  &quot;(20) NOT NULL&quot;
+        VARCHAR tabela  &quot;(50) NOT NULL&quot;
+        INT id_registro 
+        VARCHAR detalhes  &quot;(500)&quot;
+        DATETIME data_hora  &quot;NOT NULL&quot;
+    }
+</pre>
+  <div class="legenda">Notação pé-de-galinha: <code>||</code> exatamente um, <code>o|</code> zero ou um, <code>|{</code> um ou muitos, <code>o{</code> zero ou muitos.
+  PK = chave primária, FK = chave estrangeira, UK = chave única.</div>
+</div>
+
+<div class="secao">
+  <h2>6. Dicionário de dados</h2>
+  <h3>1. usuarios</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_usuario</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>nome</b></td><td>VARCHAR(100)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>login</b></td><td>VARCHAR(50)</td><td>Não</td><td>UK</td><td></td><td></td></tr><tr><td><b>senha_hash</b></td><td>CHAR(64)</td><td>Não</td><td></td><td></td><td>SHA-256 em hexadecimal</td></tr><tr><td><b>perfil</b></td><td>ENUM(&#39;ADMIN&#39;,&#39;VENDEDOR&#39;,&#39;ESTOQUISTA&#39;)</td><td>Não</td><td></td><td>VENDEDOR</td><td></td></tr><tr><td><b>ativo</b></td><td>TINYINT(1)</td><td>Não</td><td></td><td>1</td><td></td></tr><tr><td><b>criado_em</b></td><td>DATETIME</td><td>Não</td><td></td><td>CURRENT_TIMESTAMP</td><td></td></tr></table><h3>2. clientes</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_cliente</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>nome</b></td><td>VARCHAR(120)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>cpf_cnpj</b></td><td>VARCHAR(18)</td><td>Sim</td><td>UK</td><td></td><td></td></tr><tr><td><b>telefone</b></td><td>VARCHAR(20)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>email</b></td><td>VARCHAR(120)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>endereco</b></td><td>VARCHAR(200)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>cidade</b></td><td>VARCHAR(80)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>uf</b></td><td>CHAR(2)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>ativo</b></td><td>TINYINT(1)</td><td>Não</td><td></td><td>1</td><td></td></tr><tr><td><b>criado_em</b></td><td>DATETIME</td><td>Não</td><td></td><td>CURRENT_TIMESTAMP</td><td></td></tr></table><h3>3. categorias</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_categoria</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>nome</b></td><td>VARCHAR(60)</td><td>Não</td><td>UK</td><td></td><td></td></tr><tr><td><b>descricao</b></td><td>VARCHAR(200)</td><td>Sim</td><td></td><td></td><td></td></tr></table><h3>4. fornecedores</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_fornecedor</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>razao_social</b></td><td>VARCHAR(150)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>nome_fantasia</b></td><td>VARCHAR(150)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>cnpj</b></td><td>VARCHAR(18)</td><td>Não</td><td>UK</td><td></td><td></td></tr><tr><td><b>telefone</b></td><td>VARCHAR(20)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>email</b></td><td>VARCHAR(120)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>contato</b></td><td>VARCHAR(100)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>ativo</b></td><td>TINYINT(1)</td><td>Não</td><td></td><td>1</td><td></td></tr></table><h3>5. produtos</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_produto</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>codigo_barras</b></td><td>VARCHAR(20)</td><td>Sim</td><td>UK</td><td></td><td></td></tr><tr><td><b>nome</b></td><td>VARCHAR(120)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>descricao</b></td><td>VARCHAR(255)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>id_categoria</b></td><td>INT</td><td>Não</td><td>FK → categorias.id_categoria</td><td></td><td></td></tr><tr><td><b>preco_custo</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td>0.00</td><td></td></tr><tr><td><b>preco_venda</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>unidade</b></td><td>VARCHAR(5)</td><td>Não</td><td></td><td>UN</td><td></td></tr><tr><td><b>ativo</b></td><td>TINYINT(1)</td><td>Não</td><td></td><td>1</td><td></td></tr><tr><td><b>criado_em</b></td><td>DATETIME</td><td>Não</td><td></td><td>CURRENT_TIMESTAMP</td><td></td></tr></table><h3>6. estoque</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_produto</b></td><td>INT</td><td>Não</td><td>PK, FK → produtos.id_produto</td><td></td><td></td></tr><tr><td><b>quantidade</b></td><td>INT</td><td>Não</td><td></td><td>0</td><td></td></tr><tr><td><b>estoque_minimo</b></td><td>INT</td><td>Não</td><td></td><td>5</td><td></td></tr><tr><td><b>localizacao</b></td><td>VARCHAR(50)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>atualizado_em</b></td><td>DATETIME</td><td>Não</td><td></td><td>CURRENT_TIMESTAMP on update CURRENT_TIMESTAMP</td><td></td></tr></table><h3>7. produto_fornecedor</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_produto</b></td><td>INT</td><td>Não</td><td>PK, FK → produtos.id_produto</td><td></td><td></td></tr><tr><td><b>id_fornecedor</b></td><td>INT</td><td>Não</td><td>PK, FK → fornecedores.id_fornecedor</td><td></td><td></td></tr><tr><td><b>preco_compra</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>prazo_entrega</b></td><td>INT</td><td>Sim</td><td></td><td></td><td>em dias</td></tr></table><h3>8. promocoes</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_promocao</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>nome</b></td><td>VARCHAR(100)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>descricao</b></td><td>VARCHAR(255)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>data_inicio</b></td><td>DATE</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>data_fim</b></td><td>DATE</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>ativa</b></td><td>TINYINT(1)</td><td>Não</td><td></td><td>1</td><td></td></tr></table><h3>9. promocao_produto</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_promocao</b></td><td>INT</td><td>Não</td><td>PK, FK → promocoes.id_promocao</td><td></td><td></td></tr><tr><td><b>id_produto</b></td><td>INT</td><td>Não</td><td>PK, FK → produtos.id_produto</td><td></td><td></td></tr><tr><td><b>percentual_desconto</b></td><td>DECIMAL(5,2)</td><td>Não</td><td></td><td></td><td></td></tr></table><h3>10. vendas</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_venda</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>id_cliente</b></td><td>INT</td><td>Sim</td><td>FK → clientes.id_cliente</td><td></td><td>NULL = consumidor final</td></tr><tr><td><b>id_usuario</b></td><td>INT</td><td>Não</td><td>FK → usuarios.id_usuario</td><td></td><td></td></tr><tr><td><b>data_venda</b></td><td>DATETIME</td><td>Não</td><td></td><td>CURRENT_TIMESTAMP</td><td></td></tr><tr><td><b>forma_pagamento</b></td><td>ENUM(&#39;DINHEIRO&#39;,&#39;CARTAO_CREDITO&#39;,&#39;CARTAO_DEBITO&#39;,&#39;PIX&#39;)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>subtotal</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>desconto</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td>0.00</td><td></td></tr><tr><td><b>valor_total</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>status</b></td><td>ENUM(&#39;CONCLUIDA&#39;,&#39;CANCELADA&#39;)</td><td>Não</td><td></td><td>CONCLUIDA</td><td></td></tr></table><h3>11. itens_venda</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_item_venda</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>id_venda</b></td><td>INT</td><td>Não</td><td>FK → vendas.id_venda, UK</td><td></td><td></td></tr><tr><td><b>id_produto</b></td><td>INT</td><td>Não</td><td>FK → produtos.id_produto, UK</td><td></td><td></td></tr><tr><td><b>quantidade</b></td><td>INT</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>preco_unitario</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td></td><td>pre&#231;o j&#225; com desconto de promo&#231;&#227;o</td></tr><tr><td><b>desconto_item</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td>0.00</td><td></td></tr><tr><td><b>subtotal</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td></td><td></td></tr></table><h3>12. pedidos_compra</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_pedido</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>id_fornecedor</b></td><td>INT</td><td>Não</td><td>FK → fornecedores.id_fornecedor</td><td></td><td></td></tr><tr><td><b>id_usuario</b></td><td>INT</td><td>Não</td><td>FK → usuarios.id_usuario</td><td></td><td></td></tr><tr><td><b>data_pedido</b></td><td>DATETIME</td><td>Não</td><td></td><td>CURRENT_TIMESTAMP</td><td></td></tr><tr><td><b>data_recebimento</b></td><td>DATETIME</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>status</b></td><td>ENUM(&#39;ABERTO&#39;,&#39;RECEBIDO&#39;,&#39;CANCELADO&#39;)</td><td>Não</td><td></td><td>ABERTO</td><td></td></tr><tr><td><b>valor_total</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td>0.00</td><td></td></tr><tr><td><b>observacao</b></td><td>VARCHAR(255)</td><td>Sim</td><td></td><td></td><td></td></tr></table><h3>13. itens_pedido_compra</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_item_pedido</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>id_pedido</b></td><td>INT</td><td>Não</td><td>FK → pedidos_compra.id_pedido, UK</td><td></td><td></td></tr><tr><td><b>id_produto</b></td><td>INT</td><td>Não</td><td>FK → produtos.id_produto, UK</td><td></td><td></td></tr><tr><td><b>quantidade</b></td><td>INT</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>custo_unitario</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>subtotal</b></td><td>DECIMAL(10,2)</td><td>Não</td><td></td><td></td><td></td></tr></table><h3>14. movimentacoes_estoque</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_movimentacao</b></td><td>INT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>id_produto</b></td><td>INT</td><td>Não</td><td>FK → produtos.id_produto</td><td></td><td></td></tr><tr><td><b>id_usuario</b></td><td>INT</td><td>Não</td><td>FK → usuarios.id_usuario</td><td></td><td></td></tr><tr><td><b>tipo</b></td><td>ENUM(&#39;ENTRADA&#39;,&#39;SAIDA&#39;)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>quantidade</b></td><td>INT</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>motivo</b></td><td>VARCHAR(150)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>id_venda</b></td><td>INT</td><td>Sim</td><td>FK → vendas.id_venda</td><td></td><td></td></tr><tr><td><b>id_pedido</b></td><td>INT</td><td>Sim</td><td>FK → pedidos_compra.id_pedido</td><td></td><td></td></tr><tr><td><b>data_movimentacao</b></td><td>DATETIME</td><td>Não</td><td></td><td>CURRENT_TIMESTAMP</td><td></td></tr></table><h3>15. auditoria</h3><table class='dic'><tr><th>Coluna</th><th>Tipo</th><th>Nulo</th><th>Chave</th><th>Padrão / Extra</th><th>Descrição</th></tr><tr><td><b>id_auditoria</b></td><td>BIGINT</td><td>Não</td><td>PK</td><td>auto_increment</td><td></td></tr><tr><td><b>id_usuario</b></td><td>INT</td><td>Sim</td><td>FK → usuarios.id_usuario</td><td></td><td></td></tr><tr><td><b>acao</b></td><td>VARCHAR(20)</td><td>Não</td><td></td><td></td><td>INSERIR, ALTERAR, EXCLUIR, LOGIN, VENDA...</td></tr><tr><td><b>tabela</b></td><td>VARCHAR(50)</td><td>Não</td><td></td><td></td><td></td></tr><tr><td><b>id_registro</b></td><td>INT</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>detalhes</b></td><td>VARCHAR(500)</td><td>Sim</td><td></td><td></td><td></td></tr><tr><td><b>data_hora</b></td><td>DATETIME</td><td>Não</td><td></td><td>CURRENT_TIMESTAMP</td><td></td></tr></table>
+</div>
+
+<div class="secao">
+  <h2>7. Restrições</h2>
+  <h3>7.1 Chaves estrangeiras</h3>
+  <table class='dic'><tr><th>Restrição</th><th>Tabela.coluna</th><th>Referencia</th><th>ON DELETE</th><th>ON UPDATE</th></tr><tr><td>fk_auditoria_usuario</td><td>auditoria.id_usuario</td><td>usuarios.id_usuario</td><td>SET NULL</td><td>NO ACTION</td></tr><tr><td>fk_estoque_produto</td><td>estoque.id_produto</td><td>produtos.id_produto</td><td>CASCADE</td><td>CASCADE</td></tr><tr><td>fk_ipc_pedido</td><td>itens_pedido_compra.id_pedido</td><td>pedidos_compra.id_pedido</td><td>CASCADE</td><td>NO ACTION</td></tr><tr><td>fk_ipc_produto</td><td>itens_pedido_compra.id_produto</td><td>produtos.id_produto</td><td>RESTRICT</td><td>NO ACTION</td></tr><tr><td>fk_iv_produto</td><td>itens_venda.id_produto</td><td>produtos.id_produto</td><td>RESTRICT</td><td>NO ACTION</td></tr><tr><td>fk_iv_venda</td><td>itens_venda.id_venda</td><td>vendas.id_venda</td><td>CASCADE</td><td>NO ACTION</td></tr><tr><td>fk_mov_pedido</td><td>movimentacoes_estoque.id_pedido</td><td>pedidos_compra.id_pedido</td><td>SET NULL</td><td>NO ACTION</td></tr><tr><td>fk_mov_produto</td><td>movimentacoes_estoque.id_produto</td><td>produtos.id_produto</td><td>CASCADE</td><td>NO ACTION</td></tr><tr><td>fk_mov_usuario</td><td>movimentacoes_estoque.id_usuario</td><td>usuarios.id_usuario</td><td>RESTRICT</td><td>NO ACTION</td></tr><tr><td>fk_mov_venda</td><td>movimentacoes_estoque.id_venda</td><td>vendas.id_venda</td><td>SET NULL</td><td>NO ACTION</td></tr><tr><td>fk_pc_fornecedor</td><td>pedidos_compra.id_fornecedor</td><td>fornecedores.id_fornecedor</td><td>RESTRICT</td><td>NO ACTION</td></tr><tr><td>fk_pc_usuario</td><td>pedidos_compra.id_usuario</td><td>usuarios.id_usuario</td><td>RESTRICT</td><td>NO ACTION</td></tr><tr><td>fk_pf_fornecedor</td><td>produto_fornecedor.id_fornecedor</td><td>fornecedores.id_fornecedor</td><td>CASCADE</td><td>NO ACTION</td></tr><tr><td>fk_pf_produto</td><td>produto_fornecedor.id_produto</td><td>produtos.id_produto</td><td>CASCADE</td><td>NO ACTION</td></tr><tr><td>fk_produtos_categoria</td><td>produtos.id_categoria</td><td>categorias.id_categoria</td><td>RESTRICT</td><td>CASCADE</td></tr><tr><td>fk_pp_produto</td><td>promocao_produto.id_produto</td><td>produtos.id_produto</td><td>CASCADE</td><td>NO ACTION</td></tr><tr><td>fk_pp_promocao</td><td>promocao_produto.id_promocao</td><td>promocoes.id_promocao</td><td>CASCADE</td><td>NO ACTION</td></tr><tr><td>fk_vendas_cliente</td><td>vendas.id_cliente</td><td>clientes.id_cliente</td><td>SET NULL</td><td>NO ACTION</td></tr><tr><td>fk_vendas_usuario</td><td>vendas.id_usuario</td><td>usuarios.id_usuario</td><td>RESTRICT</td><td>NO ACTION</td></tr></table>
+  <h3>7.2 Chaves únicas</h3>
+  <table class='dic'><tr><th>Restrição</th><th>Tabela</th><th>Coluna(s)</th></tr><tr><td>uq_categorias_nome</td><td>categorias</td><td>nome</td></tr><tr><td>uq_clientes_cpf_cnpj</td><td>clientes</td><td>cpf_cnpj</td></tr><tr><td>uq_fornecedores_cnpj</td><td>fornecedores</td><td>cnpj</td></tr><tr><td>uq_itens_pedido</td><td>itens_pedido_compra</td><td>id_pedido,id_produto</td></tr><tr><td>uq_itens_venda</td><td>itens_venda</td><td>id_venda,id_produto</td></tr><tr><td>uq_produtos_codigo_barras</td><td>produtos</td><td>codigo_barras</td></tr><tr><td>uq_usuarios_login</td><td>usuarios</td><td>login</td></tr></table>
+  <h3>7.3 Restrições CHECK</h3>
+  <table class='dic'><tr><th>Restrição</th><th>Tabela</th><th>Condição</th></tr><tr><td>ck_estoque_quantidade</td><td>estoque</td><td><code>(`quantidade` &gt;= 0)</code></td></tr><tr><td>ck_estoque_minimo</td><td>estoque</td><td><code>(`estoque_minimo` &gt;= 0)</code></td></tr><tr><td>ck_ipc_quantidade</td><td>itens_pedido_compra</td><td><code>(`quantidade` &gt; 0)</code></td></tr><tr><td>ck_iv_quantidade</td><td>itens_venda</td><td><code>(`quantidade` &gt; 0)</code></td></tr><tr><td>ck_mov_quantidade</td><td>movimentacoes_estoque</td><td><code>(`quantidade` &gt; 0)</code></td></tr><tr><td>ck_produtos_precos</td><td>produtos</td><td><code>((`preco_custo` &gt;= 0) and (`preco_venda` &gt;= 0))</code></td></tr><tr><td>ck_pp_percentual</td><td>promocao_produto</td><td><code>((`percentual_desconto` &gt; 0) and (`percentual_desconto` &lt;= 90))</code></td></tr><tr><td>ck_promocoes_periodo</td><td>promocoes</td><td><code>(`data_fim` &gt;= `data_inicio`)</code></td></tr><tr><td>ck_vendas_valores</td><td>vendas</td><td><code>((`subtotal` &gt;= 0) and (`desconto` &gt;= 0) and (`valor_total` &gt;= 0))</code></td></tr></table>
+  <h3>7.4 View</h3>
+  <p><code>vw_estoque_baixo</code>: produtos ativos cuja quantidade em estoque é menor ou igual ao estoque mínimo
+  (junção de <code>produtos</code>, <code>categorias</code> e <code>estoque</code>). Utilizada no dashboard e na consulta de estoque baixo.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, securityLevel: 'loose', theme: 'default',
+    flowchart: { htmlLabels: true, curve: 'basis', nodeSpacing: 30, rankSpacing: 50 },
+    er: { layoutDirection: 'TB', minEntityWidth: 100, fontSize: 11 } });
+</script>
+</body>
+</html>
