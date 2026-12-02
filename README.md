@@ -17,9 +17,10 @@ MySQL, C# com Windows Forms, orientação a objetos, DAO, CRUDs, relacionamentos
 
 | Nome | RA |
 |------|----|
-| Integrante 1 | 000000 |
-| Integrante 2 | 000000 |
-| Integrante 3 | 000000 |
+| Alexandre | 924109949 |
+| Arthur | 924104747 |
+| Érico | 924110189 |
+| Gustavo | 924100985 |
 
 ## Tecnologias
 
