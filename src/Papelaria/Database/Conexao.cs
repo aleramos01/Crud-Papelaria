@@ -11,6 +11,7 @@ namespace Papelaria.Database
         {
             get
             {
+                // a string de conexão fica no App.config
                 if (_connectionString == null)
                 {
                     var cs = ConfigurationManager.ConnectionStrings["Papelaria"];

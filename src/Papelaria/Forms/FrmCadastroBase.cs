@@ -2,6 +2,7 @@ using Papelaria.Utils;
 
 namespace Papelaria.Forms
 {
+    // Tela base dos cadastros (Novo, Salvar, Excluir e pesquisa). As outras telas de cadastro herdam dela
     public class FrmCadastroBase : Form
     {
         protected readonly DataGridView Grid = Tema.Grid();

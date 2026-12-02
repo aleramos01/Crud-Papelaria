@@ -8,6 +8,7 @@ namespace Papelaria.DAO
 {
     public class VendaDAO
     {
+        // Grava a venda inteira numa transação: se algo der errado, nada é salvo
         public int Registrar(Venda venda)
         {
             if (venda.Itens.Count == 0)
@@ -17,6 +18,7 @@ namespace Papelaria.DAO
             using var transacao = conexao.BeginTransaction();
             try
             {
+                // pega o preço atual do banco (já com promoção)
                 foreach (var item in venda.Itens)
                 {
                     string sqlPreco = $@"SELECT p.preco_venda, {ProdutoDAO.SqlDescontoVigente} AS desconto
@@ -32,6 +34,7 @@ namespace Papelaria.DAO
                 venda.CalcularTotais();
                 venda.DataVenda = DateTime.Now;
 
+                // cabeçalho da venda
                 const string sqlVenda = @"INSERT INTO vendas (id_cliente, id_usuario, data_venda, forma_pagamento, subtotal, desconto, valor_total, status)
                                           VALUES (@cli, @usu, @data, @forma, @sub, @desc, @total, 'CONCLUIDA');
                                           SELECT LAST_INSERT_ID();";
@@ -49,6 +52,7 @@ namespace Papelaria.DAO
 
                 const string sqlItem = @"INSERT INTO itens_venda (id_venda, id_produto, quantidade, preco_unitario, desconto_item, subtotal)
                                          VALUES (@venda, @prod, @qtd, @preco, @descItem, @sub)";
+                // itens da venda + baixa no estoque
                 foreach (var item in venda.Itens)
                 {
                     using (var cmd = new MySqlCommand(sqlItem, conexao, transacao))
@@ -71,6 +75,7 @@ namespace Papelaria.DAO
                 transacao.Commit();
                 return venda.IdVenda;
             }
+            // desfaz tudo em caso de erro
             catch
             {
                 transacao.Rollback();
@@ -78,6 +83,7 @@ namespace Papelaria.DAO
             }
         }
 
+        // Cancela a venda e devolve os itens ao estoque
         public void Cancelar(int idVenda, int idUsuario)
         {
             using var conexao = Conexao.ObterConexao();

@@ -54,6 +54,7 @@ namespace Papelaria.DAO
             return r.Read() ? Mapear(r) : null;
         }
 
+        // Cadastra o produto e já cria o registro dele na tabela estoque
         public int Inserir(Produto p, int quantidadeInicial, int idUsuario)
         {
             using var conexao = Conexao.ObterConexao();
@@ -79,6 +80,7 @@ namespace Papelaria.DAO
                     cmd.ExecuteNonQuery();
                 }
 
+                // se informou quantidade inicial, lança como entrada
                 if (quantidadeInicial > 0)
                     EstoqueDAO.Movimentar(conexao, transacao, p.IdProduto, TipoMovimentacao.ENTRADA,
                                           quantidadeInicial, "Estoque inicial do cadastro", idUsuario);

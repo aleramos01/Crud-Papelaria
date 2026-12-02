@@ -25,6 +25,7 @@ namespace Papelaria.DAO
             }
         }
 
+        // Usado pela venda, pelo pedido de compra e pela tela de estoque
         public static void Movimentar(MySqlConnection conexao, MySqlTransaction transacao,
                                       int idProduto, TipoMovimentacao tipo, int quantidade, string motivo,
                                       int idUsuario, int? idVenda = null, int? idPedido = null)
@@ -34,6 +35,7 @@ namespace Papelaria.DAO
 
             int saldo;
             string nomeProduto;
+            // trava a linha do estoque para ninguém alterar ao mesmo tempo
             using (var cmd = new MySqlCommand(@"SELECT e.quantidade, p.nome
                                                 FROM estoque e JOIN produtos p ON p.id_produto = e.id_produto
                                                 WHERE e.id_produto = @id FOR UPDATE", conexao, transacao))
@@ -46,6 +48,7 @@ namespace Papelaria.DAO
                 nomeProduto = r.GetString("nome");
             }
 
+            // não deixa o estoque ficar negativo
             if (tipo == TipoMovimentacao.SAIDA && saldo < quantidade)
                 throw new RegraNegocioException(
                     $"Estoque insuficiente para \"{nomeProduto}\". Disponível: {saldo}, solicitado: {quantidade}.");
@@ -59,6 +62,7 @@ namespace Papelaria.DAO
                 cmd.ExecuteNonQuery();
             }
 
+            // guarda o histórico da movimentação
             const string sqlMov = @"INSERT INTO movimentacoes_estoque
                                     (id_produto, id_usuario, tipo, quantidade, motivo, id_venda, id_pedido)
                                     VALUES (@prod, @usu, @tipo, @qtd, @motivo, @venda, @pedido)";

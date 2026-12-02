@@ -54,6 +54,7 @@ namespace Papelaria.DAO
             }
         }
 
+        // Ao receber o pedido, todos os itens entram no estoque
         public void Receber(int idPedido, int idUsuario)
         {
             using var conexao = Conexao.ObterConexao();
